@@ -16,7 +16,7 @@ Done in a first pass on 2026-12-04; results in `../KNOWLEDGE.md`.
 
 1. Read `README.md`, `ozo-mariadb-backup.sh`, the spec, cron file, config,
    `ozo-rpmbuild.sh`, `CHANGELOG.md`, `LICENSE`. Done.
-2. Compare the spec with `ozo-rpmbuild/SPECS/ozo-mariadb-backup.spec`. Done:
+2. Compare the spec with `OZO-RPMBuild/SPECS/ozo-mariadb-backup.spec`. Done:
    identical.
 3. Still to do: read MariaDB's `mariadb-dump`, option-file and `unix_socket`
    documentation to settle privileges, character set and authentication.

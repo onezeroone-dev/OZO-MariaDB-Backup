@@ -6,7 +6,7 @@ Newest first. Use 3–6 lines per session.
 
 Agents: the consultant (merge-release).
 
-- Squash-merged PR #6 into `main` (fe02fad) and released [v2.0.1](https://github.com/onezeroone-dev/ozo-mariadb-backup/releases/tag/v2.0.1), approved by the human. `development` rebuilt from the new `main`.
+- Squash-merged PR #6 into `main` (fe02fad) and released [v2.0.1](https://github.com/onezeroone-dev/OZO-MariaDB-Backup/releases/tag/v2.0.1), approved by the human. `development` rebuilt from the new `main`.
 - Next: the human builds and publishes the RPMs (STATUS step 0).
 
 ## 2026-12-07 (2.0.1: doc-directory modes)
@@ -20,7 +20,7 @@ Agents: the consultant (coordination, handoff), Linny (fix, built-RPM lint, regr
 
 Agents: the consultant (merge-release).
 
-- Squash-merged PR #5 into `main` (049796b) and released [v2.0.0](https://github.com/onezeroone-dev/ozo-mariadb-backup/releases/tag/v2.0.0), approved by the human. Published advisory GHSA-qcr8-8333-cvhp (< 2.0.0, patched 2.0.0). `development` rebuilt from the new `main`.
+- Squash-merged PR #5 into `main` (049796b) and released [v2.0.0](https://github.com/onezeroone-dev/OZO-MariaDB-Backup/releases/tag/v2.0.0), approved by the human. Published advisory GHSA-qcr8-8333-cvhp (< 2.0.0, patched 2.0.0). `development` rebuilt from the new `main`.
 - Next: build the RPMs on both RPMBuild hosts (STATUS).
 
 ## 2026-12-07, later (the human's answers to the open questions; consultant's handoff)

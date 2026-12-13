@@ -2,7 +2,7 @@
 
 Last handoff: 2026-12-07
 
-Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/ozo-mariadb-backup/releases/tag/v2.0.0); PR #5, 049796b). It
+Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/OZO-MariaDB-Backup/releases/tag/v2.0.0); PR #5, 049796b). It
 was prepared as 1.1.0; the human renumbered it 2.0.0 on 2026-12-07 (D9).
 Existing configurations keep working.
 
@@ -36,7 +36,7 @@ None. The RPM build waits on the human (steps 1 and 2).
 
 ## Next steps
 
-0. **2.0.1 released 2026-12-07** ([v2.0.1](https://github.com/onezeroone-dev/ozo-mariadb-backup/releases/tag/v2.0.1), PR #6). Built and published by the human on 2026-12-07; the 2.0.0 RPMs were removed from the public server as superseded. The human builds by pulling `main` and running `./ozo-rpmbuild.sh`.
+0. **2.0.1 released 2026-12-07** ([v2.0.1](https://github.com/onezeroone-dev/OZO-MariaDB-Backup/releases/tag/v2.0.1), PR #6). Built and published by the human on 2026-12-07; the 2.0.0 RPMs were removed from the public server as superseded. The human builds by pulling `main` and running `./ozo-rpmbuild.sh`.
    **2.0.1 (2026-12-07, D11):** the published 2.0.0 RPM had 0775
    `/usr/share/doc/ozo-mariadb-backup` and `/usr/share/licenses/ozo-mariadb-backup`, caused by the build
    hosts' deliberate default ACL on `/srv/rpmbuild`. Fixed with

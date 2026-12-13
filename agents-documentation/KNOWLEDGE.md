@@ -115,7 +115,7 @@ otherwise. The 1.0.2 findings and their status are in
   archive`; `build-old-rpm.sh` does so itself and refuses a CRLF archive.
   **Verified** 2026-12-06.
 - From the workstation: `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh
-  ~/Git/Orchestrator/ozo-mariadb-backup ozo-lab-alma10`, then
+  ~/Git/Orchestrator/OZO-MariaDB-Backup ozo-lab-alma10`, then
   `ssh ozo-lab-alma10 'cd /root/work/ozo-mariadb-backup && bats tests/unit'`.
 - **Test builds of the RPM** (the `ozo-rpmbuild.sh` switches are the same in
   ozo-znap-and-zhip, ozo-rdiff-backup, ozo-mariadb-backup and
@@ -123,7 +123,7 @@ otherwise. The 1.0.2 findings and their status are in
   `OZO_RPMBUILD_TOPDIR=<scratch dir> OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh`
   builds unsigned in a scratch tree. The script always passes
   `--define "_topdir <tree>"` (default `/srv/rpmbuild`, which is also what the
-  build hosts' `~/.rpmmacros` sets, from `ozo-rpmbuild/.rpmmacros`), creates
+  build hosts' `~/.rpmmacros` sets, from `OZO-RPMBuild/.rpmmacros`), creates
   `SOURCES` and `SPECS` if missing, finds its files next to itself, and names
   the RPM it signs with `rpm -E %{?dist}`. Only the exact value `1` skips
   signing. With neither variable set (the build hosts) it lints, builds the

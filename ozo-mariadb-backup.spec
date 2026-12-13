@@ -5,7 +5,7 @@ Summary:   Creates a dump of all MariaDB databases and performs history maintena
 BuildArch: noarch
 
 License:   GPL-2.0-only
-URL:       https://github.com/onezeroone-dev/ozo-mariadb-backup
+URL:       https://github.com/onezeroone-dev/OZO-MariaDB-Backup
 Source0:   %{name}-%{version}.tar.gz
 
 Requires:  bash
