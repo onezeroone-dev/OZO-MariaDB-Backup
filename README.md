@@ -7,7 +7,7 @@ The script runs with no arguments, usually from cron. Each run lists the databas
 
 A dump counts as successful only when `mariadb-dump` exits 0, the compression succeeds and the dump ends with the `-- Dump completed` line; otherwise the partial file is removed and the run exits 1. Dump files are readable by `root` only.
 
-It's written for system administrators who run MariaDB on Enterprise Linux.
+It's written for system administrators who run MariaDB on Enterprise Linux or Debian 13.
 
 ## Prerequisites
 Install MariaDB and start it:
@@ -124,7 +124,7 @@ dnf -y install ozo-mariadb-backup
 Nothing checks the release package before it runs as `root`, so checking the key's fingerprint afterwards can't undo a tampered package. Use the verified installation on any host you care about.
 
 ### Debian 13 "trixie" (DEB)
-> **Coming soon.** The One Zero One Debian repository isn't published yet, so these steps don't work today. They show how installing will work once it is.
+> **Debian packages start with version 2.1.0.** If `curl` or `apt-get` below reports that the key, the repository or `ozo-mariadb-backup` can't be found, the Debian package hasn't been uploaded yet; the RPM above is available now.
 
 Run these steps as `root`. First install `curl` and `gpg` from Debian, download the One Zero One signing key and show its fingerprint. Nothing from One Zero One is trusted or installed yet:
 
@@ -158,7 +158,7 @@ The configuration file, `/etc/ozo-mariadb-backup.conf`, is installed readable by
 ### Upgrading from 1.0.x
 Version 2.0.0 marks a large reworking rather than a break: your existing `/etc/ozo-mariadb-backup.conf`, cron schedule, dump directory and dump file names keep working. It fixes security problems: earlier versions installed the configuration file (with the database password) readable by every local user, passed the password on the command line, and wrote dumps readable by every local user. After upgrading:
 
-1. Check that `/etc/ozo-mariadb-backup.conf` still holds your settings and is mode 0600 (`stat -c %a /etc/ozo-mariadb-backup.conf`). The package keeps your edited file and makes it 0600; the new default arrives as `/etc/ozo-mariadb-backup.conf.rpmnew`, which you can compare and delete.
+1. Check that `/etc/ozo-mariadb-backup.conf` still holds your settings and is mode 0600 (`stat -c %a /etc/ozo-mariadb-backup.conf`). The RPM keeps your edited file and makes it 0600; the new default arrives as `/etc/ozo-mariadb-backup.conf.rpmnew`, which you can compare and delete.
 2. Change the backup account's password (`ALTER USER 'mysql-backup'@'localhost' IDENTIFIED BY '...';`) and put the new one in the configuration file, because the old one may have been read. If you move to socket authentication instead (see below), drop the account rather than changing its password.
 3. If you keep password authentication, grant `TRIGGER` and `EVENT` (see [Privileges](#privileges)).
 
@@ -342,7 +342,7 @@ python3 /path/to/OZO-DEBBuild/ozo-debbuild.py --clone-dir . --topdir /var/tmp/de
 ## License
 Copyright (C) 2023-2026 Andy Lievertz.
 
-This script is free software, released under the [GNU General Public License, version 2 only (GPL-2.0-only)](LICENSE). It comes with no warranty, to the extent permitted by law; see sections 11 and 12 of the licence.
+This script is free software, released under the [GNU General Public License, version 3 only (GPL-3.0-only)](LICENSE). It comes with no warranty, to the extent permitted by law; see sections 15 and 16 of the licence.
 
 ## Trademarks
 MariaDB is a registered trademark of MariaDB plc. MySQL is a registered trademark of Oracle and/or its affiliates. Red Hat and Red Hat Enterprise Linux are trademarks of Red Hat, LLC, registered in the United States and other countries. AlmaLinux is a trademark of the AlmaLinux OS Foundation. Rocky Linux is a trademark of The Rocky Enterprise Software Foundation. Debian is a registered trademark owned by Software in the Public Interest, Inc. Linux is the registered trademark of Linus Torvalds in the U.S. and other countries. Anthropic, Claude and Claude Code are trademarks of Anthropic PBC. This project isn't affiliated with, sponsored by or endorsed by any of these organisations, including MariaDB plc, the MariaDB Foundation and Oracle; their names are used only to identify the software that the script works with or was built with.

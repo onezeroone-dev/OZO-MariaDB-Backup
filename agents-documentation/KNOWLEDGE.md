@@ -12,7 +12,7 @@ otherwise. The 1.0.2 findings and their status are in
 - Shared Linux pitfalls (journald tags with spaces, libvirt after install, SSH `restrict` and host keys): `~/Git/Orchestrator/claude/knowledge/linux-pitfalls.md`.
 
 - **Unit tests** (no database; stubs on a private PATH):
-  `bats tests/unit` (82 tests since 2026-12-21: 77 behaviour tests with
+  `bats tests/unit` (87 tests since 2026-12-22, adding the 5 in `ozo-debbuild-json.bats`; **Verified** 87/87 on ozo-lab-alma10 2026-12-22 for 2.1.0. 82 from 2026-12-21: 77 behaviour tests with
   stubs, 4 static checks including `shellcheck` and a version-agreement
   check, and 1 check of `ozo-rpmbuild.json` in `ozo-rpmbuild-json.bats`,
   which needs python3. Until 2026-12-21 there were 94: 13 more tested this
@@ -102,6 +102,12 @@ otherwise. The 1.0.2 findings and their status are in
   (`non-readable`, it holds the password) and rpmlint 1.x's
   `missing-dependency-to-cron` on EL9. **Verified** 2026-12-07: 0 errors with
   rpmlint 2.8.0 (EL10) and 1.11 (EL9 container).
+- **Licence name and rpmlint (2.1.0):** `License: GPL-3.0-only` (SPDX).
+  rpmlint 2.8.0 (EL10) accepts it; rpmlint 1.11 (EL9) warns
+  `W: invalid-license GPL-3.0-only` on the built RPM (it predates Fedora's
+  SPDX names). A warning: rpmlint exits 0 and `ozo-rpmbuild.py` goes on, so
+  there's deliberately no filter. **Verified** 2026-12-22: unsigned
+  `ozo-rpmbuild.py` build in an `almalinux:9` container, exit 0.
 - **Getting OLD.rpm:** `bash tests/package/build-old-rpm.sh REF|ARCHIVE
   OUTDIR` builds an older release unsigned from its own commit and spec, in
   a private scratch `_topdir`. In a clone, pass the tag or commit (`v1.0.2`;

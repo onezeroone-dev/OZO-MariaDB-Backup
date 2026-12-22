@@ -1,10 +1,10 @@
 Name:      ozo-mariadb-backup
-Version:   2.0.1
+Version:   2.1.0
 Release:   1%{?dist}
 Summary:   Creates a dump of all MariaDB databases and performs history maintenance
 BuildArch: noarch
 
-License:   GPL-2.0-only
+License:   GPL-3.0-only
 URL:       https://github.com/onezeroone-dev/OZO-MariaDB-Backup
 Source0:   %{name}-%{version}.tar.gz
 
@@ -55,6 +55,11 @@ fi
 %attr(0755,root,root) %{_sbindir}/ozo-mariadb-backup.sh
 
 %changelog
+* Tue Dec 22 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.1.0-1
+- License: GPL-3.0-only from this release; earlier releases keep GPL-2.0-only.
+- A Debian 13 package is now built from the same sources.
+- URL points to the renamed repository (OZO-MariaDB-Backup).
+- The script's behaviour and its configuration are unchanged.
 * Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.1-1
 - Package: set the documentation and licence directories to mode 0755, even
   when the build tree has a default ACL (rpmlint non-standard-dir-perm).
