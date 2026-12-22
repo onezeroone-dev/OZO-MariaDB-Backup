@@ -1,0 +1,20 @@
+Source: ozo-mariadb-backup
+Section: admin
+Priority: optional
+Maintainer: One Zero One Repository Manager <repositories@onezeroone.dev>
+Rules-Requires-Root: no
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Homepage: https://github.com/onezeroone-dev/OZO-MariaDB-Backup
+
+Package: ozo-mariadb-backup
+Architecture: all
+Depends: ${misc:Depends},
+         bzip2,
+         cron | cron-daemon,
+         mariadb-client | virtual-mysql-client,
+         systemd,
+Description: Creates a dump of all MariaDB databases and performs history maintenance
+ Creates a bzip2-compressed dump of each MariaDB (or MySQL) database on the
+ local server every night, checks each dump is complete, and deletes dumps
+ older than a set number of days.

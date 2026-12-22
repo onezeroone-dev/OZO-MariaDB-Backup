@@ -1,0 +1,16 @@
+# The configuration is readable by root only on purpose (0600, as in the
+# RPM): it can hold the database password.
+non-standard-file-perm 0600 != 0644 [etc/ozo-mariadb-backup.conf]
+
+# The command keeps its published name, the same as in the RPM, the cron job
+# and the README, so existing instructions and scripts keep working.
+script-with-language-extension [usr/sbin/ozo-mariadb-backup.sh]
+
+# The schedule is a cron job, as in the RPM, so both packages run the same
+# way and an operator edits the same file; a systemd timer is a possible
+# later change for both.
+missing-systemd-timer-for-cron-script [etc/cron.d/ozo-mariadb-backup]
+
+# There is no manual page yet; the README, installed in
+# /usr/share/doc/ozo-mariadb-backup, is the documentation, as in the RPM.
+no-manual-page [usr/sbin/ozo-mariadb-backup.sh]
