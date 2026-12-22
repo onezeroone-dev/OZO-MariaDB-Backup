@@ -1,0 +1,3 @@
+ozo-mariadb-backup etc/cron.d
+ozo-mariadb-backup.conf etc
+ozo-mariadb-backup.sh usr/sbin

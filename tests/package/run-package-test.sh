@@ -2,23 +2,36 @@
 # Runs the package test end to end on an Enterprise Linux machine with git,
 # rpm-build, rpmlint, setfacl (from the acl package) and podman (the OZO Linux
 # Lab AlmaLinux VM): builds the old RPM (build-old-rpm.sh) and the new one
-# (ozo-rpmbuild.sh, unsigned, in a scratch tree with a group-writable default
-# ACL), then runs rpm-lifecycle.sh in a throwaway container for each image.
+# (the central ozo-rpmbuild.py from the OZO-RPMBuild repository, unsigned, in
+# a scratch tree with a group-writable default ACL), then runs
+# rpm-lifecycle.sh in a throwaway container for each image.
 #
-# Usage: bash tests/package/run-package-test.sh [IMAGE...]
+# Usage: OZO_RPMBUILD_PY=/path/to/OZO-RPMBuild/ozo-rpmbuild.py \
+#            bash tests/package/run-package-test.sh [IMAGE...]
 #   IMAGE  default quay.io/almalinuxorg/almalinux:10 and quay.io/almalinuxorg/almalinux:9
-# Environment: OZO_MB_OLD_SOURCE, the old release to upgrade from, passed to
+# Environment: OZO_RPMBUILD_PY (required), the path of ozo-rpmbuild.py in a
+# clone of OZO-RPMBuild; the test fails if it is unset or not a file.
+# OZO_MB_OLD_SOURCE, the old release to upgrade from, passed to
 # build-old-rpm.sh: a git tag or commit when run in a clone (default v1.0.2),
 # or the path of a .tar.gz made with git archive (see build-old-rpm.sh).
 # Never run rpm-lifecycle.sh itself on a real machine; this script only runs it
 # inside containers. Pulled images are left in place.
-# Exit status: 0 when every image passes, 1 when a check fails in any image,
-# or the failing command's status when a build fails (rpmlint exits 64).
+# Exit status: 0 when every image passes; 1 when a check fails in any image,
+# OZO_RPMBUILD_PY is missing, or the new build fails (ozo-rpmbuild.py exits 1,
+# rpmlint errors included); the failing command's status when the old build
+# fails.
 set -euo pipefail
 
 # Set the test and repository directories
 here="$(cd "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
+# Find the central build script; once the test is asked for, a missing one is a failure, not a skip
+rpmbuild_py="${OZO_RPMBUILD_PY:-}"
+if [[ -z "${rpmbuild_py}" || ! -f "${rpmbuild_py}" ]]
+then
+    echo "$0: set OZO_RPMBUILD_PY to the path of ozo-rpmbuild.py in a clone of OZO-RPMBuild (got '${rpmbuild_py}')" >&2
+    exit 1
+fi
 # Determine if no images were given
 if [[ $# -eq 0 ]]
 then
@@ -44,7 +57,7 @@ fi
 # Build the old RPM, then the new one unsigned in the scratch tree
 old="$(cd "${root}" && bash "${here}/build-old-rpm.sh" "${old_source}" "${work}/old")"
 cp -- "${old}" "${work}/pkgs/old.rpm"
-OZO_RPMBUILD_TOPDIR="${work}/rpmbuild" OZO_RPMBUILD_NOSIGN=1 bash "${root}/ozo-rpmbuild.sh"
+python3 "${rpmbuild_py}" --clone-dir "${root}" --topdir "${work}/rpmbuild" --no-sign
 new="$(find "${work}/rpmbuild/RPMS" -name 'ozo-mariadb-backup-*.noarch.rpm')"
 cp -- "${new}" "${work}/pkgs/new.rpm"
 # Copy the test script to where the containers mount it

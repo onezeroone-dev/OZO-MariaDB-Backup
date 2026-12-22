@@ -7,7 +7,7 @@ The script runs with no arguments, usually from cron. Each run lists the databas
 
 A dump counts as successful only when `mariadb-dump` exits 0, the compression succeeds and the dump ends with the `-- Dump completed` line; otherwise the partial file is removed and the run exits 1. Dump files are readable by `root` only.
 
-It's written for system administrators who run MariaDB on Enterprise Linux.
+It's written for system administrators who run MariaDB on Enterprise Linux or Debian 13.
 
 ## Prerequisites
 Install MariaDB and start it:
@@ -19,7 +19,12 @@ systemctl enable --now mariadb
 ```
 
 ### Debian
-There's no Debian package yet.
+```bash
+apt-get update
+apt-get install mariadb-server
+```
+
+Debian starts MariaDB when it's installed.
 
 ### How the script logs in
 Choose how the script logs in to the database. New installations use socket authentication (option 1), which needs no further setup on MariaDB 10.4 and later and stores no password.
@@ -83,26 +88,77 @@ Until you do, the script logs a warning naming the missing privileges and keeps 
 ## Installation
 To install this script on your system, first register the One Zero One repository.
 
-### AlmaLinux 10, Red Hat Enterprise Linux 10, Rocky Linux 10 (RPM)
+### AlmaLinux, Red Hat Enterprise Linux and Rocky Linux 9 or 10 (RPM)
+These steps are also published, with the key's fingerprint, on [the One Zero One repository key page](https://onezeroone.dev/verify-and-install-the-one-zero-one-package-repositories/). Run them as `root`. The same commands work on EL9 and EL10: `$(rpm -E %rhel)` gives the host's EL release (`9` or `10`).
+
+#### Verified installation
+First install `gpg`, download the One Zero One signing key and show its fingerprint. Nothing from One Zero One is trusted or installed yet:
+
 ```bash
-rpm -Uvh https://repositories.onezeroone.dev/el/10/noarch/onezeroone-release-latest.el10.noarch.rpm
-rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-ONEZEROONE
+dnf install gnupg2
+KEY=$(mktemp)
+curl -fsSL -o "$KEY" https://repositories.onezeroone.dev/el/RPM-GPG-KEY-ONEZEROONE
+gpg --show-keys --with-fingerprint "$KEY"
+```
+
+The output must show exactly one key (one `pub` line), with the fingerprint `0567 3918 E2DD F6A4 0D5C  AA2F C723 1B32 8F47 E7CD`, for `ONEZEROONE <repositories@onezeroone.dev>`; `rpm --import` imports every key in the file. Compare it with the fingerprint on the key page, too. If it shows anything else, stop and delete the file. If it matches, import the key, install the release package with signature checking turned on, then install the script:
+
+```bash
+rpm --import "$KEY"
+dnf --setopt=localpkg_gpgcheck=1 install https://repositories.onezeroone.dev/el/$(rpm -E %rhel)/noarch/onezeroone-release-latest.el$(rpm -E %rhel).noarch.rpm
+rm -f "$KEY"
 dnf repolist
 dnf -y install ozo-mariadb-backup
 ```
 
-### AlmaLinux 9, Red Hat Enterprise Linux 9, Rocky Linux 9 (RPM)
+EL9 and EL10 don't check the signature of a package installed from a URL by default; `--setopt=localpkg_gpgcheck=1` makes `dnf` check the release package against the key you just imported before it runs anything as `root`.
+
+#### Quick installation (trusts HTTPS only)
+If you're willing to trust the HTTPS connection to the repository server alone, install the release package and the script directly:
+
 ```bash
-rpm -Uvh https://repositories.onezeroone.dev/el/9/noarch/onezeroone-release-latest.el9.noarch.rpm
-rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-ONEZEROONE
-dnf repolist
+dnf install https://repositories.onezeroone.dev/el/$(rpm -E %rhel)/noarch/onezeroone-release-latest.el$(rpm -E %rhel).noarch.rpm
 dnf -y install ozo-mariadb-backup
 ```
+
+Nothing checks the release package before it runs as `root`, so checking the key's fingerprint afterwards can't undo a tampered package. Use the verified installation on any host you care about.
+
+### Debian 13 "trixie" (DEB)
+> **Debian packages start with version 2.1.0.** If `curl` or `apt-get` below reports that the key, the repository or `ozo-mariadb-backup` can't be found, the Debian package hasn't been uploaded yet; the RPM above is available now.
+
+Run these steps as `root`. First install `curl` and `gpg` from Debian, download the One Zero One signing key and show its fingerprint. Nothing from One Zero One is trusted or installed yet:
+
+```bash
+apt-get update
+apt-get install curl gpg
+KEY=$(mktemp)
+curl -fsSL -o "$KEY" https://repositories.onezeroone.dev/deb/onezeroone-archive-keyring.gpg
+gpg --show-keys --with-fingerprint "$KEY"
+```
+
+The output must show exactly one key (one `pub` line), with the fingerprint `0567 3918 E2DD F6A4 0D5C  AA2F C723 1B32 8F47 E7CD`, for `ONEZEROONE <repositories@onezeroone.dev>`; APT would trust every key in the file. If it shows anything else, stop and delete the file. If it matches, install the key and add the repository. `Signed-By` makes APT trust this key for this repository only:
+
+```bash
+install -d -m 0755 /etc/apt/keyrings
+install -m 0644 "$KEY" /etc/apt/keyrings/onezeroone-archive-keyring.gpg
+rm -f "$KEY"
+cat > /etc/apt/sources.list.d/onezeroone.sources <<'END'
+Types: deb
+URIs: https://repositories.onezeroone.dev/deb
+Suites: trixie
+Components: main contrib
+Signed-By: /etc/apt/keyrings/onezeroone-archive-keyring.gpg
+END
+apt-get update
+apt-get install ozo-mariadb-backup
+```
+
+The configuration file, `/etc/ozo-mariadb-backup.conf`, is installed readable by `root` only (mode 0600). If you copied one in by hand before installing the package, `apt-get` asks whether to keep it or install the packaged default; the other copy is set aside beside it (`.dpkg-dist` or `.dpkg-old`), and all of them are made mode 0600.
 
 ### Upgrading from 1.0.x
 Version 2.0.0 marks a large reworking rather than a break: your existing `/etc/ozo-mariadb-backup.conf`, cron schedule, dump directory and dump file names keep working. It fixes security problems: earlier versions installed the configuration file (with the database password) readable by every local user, passed the password on the command line, and wrote dumps readable by every local user. After upgrading:
 
-1. Check that `/etc/ozo-mariadb-backup.conf` still holds your settings and is mode 0600 (`stat -c %a /etc/ozo-mariadb-backup.conf`). The package keeps your edited file and makes it 0600; the new default arrives as `/etc/ozo-mariadb-backup.conf.rpmnew`, which you can compare and delete.
+1. Check that `/etc/ozo-mariadb-backup.conf` still holds your settings and is mode 0600 (`stat -c %a /etc/ozo-mariadb-backup.conf`). The RPM keeps your edited file and makes it 0600; the new default arrives as `/etc/ozo-mariadb-backup.conf.rpmnew`, which you can compare and delete.
 2. Change the backup account's password (`ALTER USER 'mysql-backup'@'localhost' IDENTIFIED BY '...';`) and put the new one in the configuration file, because the old one may have been read. If you move to socket authentication instead (see below), drop the account rather than changing its password.
 3. If you keep password authentication, grant `TRIGGER` and `EVENT` (see [Privileges](#privileges)).
 
@@ -213,7 +269,7 @@ journalctl -t ozo-mariadb-backup -p err --since yesterday
 A run that failed logs `Finished MariaDB Backup with errors.` Your monitoring system can alert on that line, or on the exit status if it runs the script itself. Warnings (`-p warning`) name missing privileges and tables that aren't InnoDB.
 
 ## Testing
-The unit tests need Bats (with the `bats-support` and `bats-assert` libraries), ShellCheck, `bzip2` and the GNU versions of `stat` and `touch`, but no database. A missing ShellCheck fails the lint test rather than skipping it:
+The unit tests need Bats (with the `bats-support` and `bats-assert` libraries), ShellCheck, Python 3, `bzip2` and the GNU versions of `stat` and `touch`, but no database. A missing ShellCheck fails the lint test rather than skipping it:
 
 ```bash
 bats tests/unit
@@ -233,9 +289,10 @@ Test 17 (cross-version restore) restores dumps made on another MariaDB server ve
 sh tests/integration/cross-version.sh SOURCE_HOST TARGET_HOST
 ```
 
-The package test installs, upgrades and removes the RPM. To run it in one step in throwaway AlmaLinux 10 and 9 containers, use `tests/package/run-package-test.sh` on an Enterprise Linux machine with `git`, `rpm-build`, `rpmlint`, `setfacl` (from the `acl` package) and `podman`. It builds the older release (`v1.0.2` by default) and this tree's RPM, both unsigned. It builds this tree's RPM in a scratch tree with a group-writable default ACL (access control list), as the build hosts have, so the test also checks that the documentation and licence directories come out mode 0755. If the machine has no git clone, set `OZO_MB_OLD_SOURCE` to an archive of the older release, made as shown below:
+The package test installs, upgrades and removes the RPM. To run it in one step in throwaway AlmaLinux 10 and 9 containers, use `tests/package/run-package-test.sh` on an Enterprise Linux machine with `git`, `rpm-build`, `rpmlint`, `setfacl` (from the `acl` package) and `podman`. It builds the older release (`v1.0.2` by default) and this tree's RPM, both unsigned. It builds this tree's RPM with `ozo-rpmbuild.py`, the One Zero One build script, which lives in the maintainer's private OZO-RPMBuild repository; set `OZO_RPMBUILD_PY` to its path, or the test fails. It builds this tree's RPM in a scratch tree with a group-writable default ACL (access control list), as the build hosts have, so the test also checks that the documentation and licence directories come out mode 0755. If the machine has no git clone, set `OZO_MB_OLD_SOURCE` to an archive of the older release, made as shown below:
 
 ```bash
+export OZO_RPMBUILD_PY=/path/to/OZO-RPMBuild/ozo-rpmbuild.py
 bash tests/package/run-package-test.sh
 OZO_MB_OLD_SOURCE=/path/to/old.tar.gz bash tests/package/run-package-test.sh
 ```
@@ -259,10 +316,22 @@ git -c core.autocrlf=false archive --format=tar.gz --prefix=old/ -o old.tar.gz v
 bash tests/package/build-old-rpm.sh old.tar.gz /var/tmp/old-rpm
 ```
 
-To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
+The RPMs are built by `ozo-rpmbuild.py`, which reads this repository's `ozo-rpmbuild.json` (the files that go into the source tarball, and the rpmlint filters). To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching the build tree or needing the signing key:
 
 ```bash
-OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
+python3 /path/to/OZO-RPMBuild/ozo-rpmbuild.py --clone-dir . --topdir /var/tmp/rpmbuild-test --no-sign
+```
+
+The Debian package test builds this tree's `.deb` in a throwaway Debian 13 container with `podman`, as an unprivileged user, and fails if `lintian` reports any error or warning. It then installs the package with its dependencies, checks file modes, owners and configuration files (conffiles), and removes, reinstalls and purges it, checking that an operator's changes are kept until the purge. It also installs over a configuration file copied in by hand, both keeping it and replacing it, and checks that every copy ends up mode 0600. Nothing is installed on the machine that runs `podman`, such as the OZO Linux Lab AlmaLinux VM. If `OZO_DEBBUILD_PY` names `ozo-debbuild.py`, the One Zero One Debian build script in the maintainer's private OZO-DEBBuild repository, the test builds with it (unsigned); otherwise it copies the files listed in `ozo-debbuild.json` and `debian/` and runs `dpkg-buildpackage` itself, and says so:
+
+```bash
+OZO_DEBBUILD_PY=/path/to/OZO-DEBBuild/ozo-debbuild.py bash tests/package/deb-package-test.sh
+```
+
+The Debian package is built from `debian/` and the files listed in `ozo-debbuild.json`; the unit test `tests/unit/ozo-debbuild-json.bats` checks that list, and that `debian/changelog` names the spec's version and the distribution `trixie`. To build an unsigned test package in a scratch tree on a Debian 13 machine, as a user other than `root`:
+
+```bash
+python3 /path/to/OZO-DEBBuild/ozo-debbuild.py --clone-dir . --topdir /var/tmp/debbuild-test --no-sign
 ```
 
 ## Notes
@@ -273,10 +342,10 @@ OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbui
 ## License
 Copyright (C) 2023-2026 Andy Lievertz.
 
-This script is free software, released under the [GNU General Public License, version 2](LICENSE) only (SPDX: `GPL-2.0-only`). It comes with no warranty, to the extent permitted by law; see sections 11 and 12 of the licence.
+This script is free software, released under the [GNU General Public License, version 3 only (GPL-3.0-only)](LICENSE). It comes with no warranty, to the extent permitted by law; see sections 15 and 16 of the licence.
 
 ## Trademarks
-MariaDB is a registered trademark of MariaDB plc. MySQL is a registered trademark of Oracle and/or its affiliates. Red Hat and Red Hat Enterprise Linux are trademarks or registered trademarks of Red Hat, Inc. or its subsidiaries in the United States and other countries. AlmaLinux is a trademark of the AlmaLinux OS Foundation. Rocky Linux is a trademark of the Rocky Enterprise Software Foundation. Debian is a registered trademark owned by Software in the Public Interest, Inc. Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Claude and Claude Code are trademarks of Anthropic. This project isn't affiliated with, sponsored by or endorsed by any of these organisations, including MariaDB plc, the MariaDB Foundation and Oracle; their names are used only to identify the software that the script works with or was built with.
+MariaDB is a registered trademark of MariaDB plc. MySQL is a registered trademark of Oracle and/or its affiliates. Red Hat and Red Hat Enterprise Linux are trademarks of Red Hat, LLC, registered in the United States and other countries. AlmaLinux is a trademark of the AlmaLinux OS Foundation. Rocky Linux is a trademark of The Rocky Enterprise Software Foundation. Debian is a registered trademark owned by Software in the Public Interest, Inc. Linux is the registered trademark of Linus Torvalds in the U.S. and other countries. Anthropic, Claude and Claude Code are trademarks of Anthropic PBC. This project isn't affiliated with, sponsored by or endorsed by any of these organisations, including MariaDB plc, the MariaDB Foundation and Oracle; their names are used only to identify the software that the script works with or was built with.
 
 ## Acknowledgements
-This project was developed with Claude (Anthropic) through Claude Code, working as a consultant alongside the agents Linny (Linux code review, fixes and tests), DeBrA (database review, restore-test design and socket authentication), PaulBlart (security review), Lawra (licensing review), Commela (comments and documentation) and Contesta (test audit). The consultant and the agents are all Claude, run with different instructions. The maintainer, Andy Lievertz, directed and reviewed all of this work and remains responsible for it.
+The maintainer wrote versions 1.0.0 to 1.0.2 of this project. Version 2.0.0 and later were developed with Claude (Anthropic) through Claude Code. The maintainer directed and reviewed that work and remains responsible for the whole project.

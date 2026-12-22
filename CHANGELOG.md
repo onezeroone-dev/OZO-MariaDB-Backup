@@ -2,6 +2,7 @@
 
 |Date|Version|Comment|
 |----|-------|-------|
+|2026-Dec-22|2.1.0|**New:** a Debian 13 (trixie) package, with the same files, modes and configuration files as the RPM. **Licence:** from this release, OZO MariaDB Backup is licensed under the GNU General Public License, version 3 only (GPL-3.0-only); earlier releases keep the licence they were released under, GPL-2.0-only. **Build:** packages are now built with One Zero One's central build scripts, so this repository and its release archives no longer include `ozo-rpmbuild.sh`. **Other:** the GitHub repository is now `OZO-MariaDB-Backup` (the script's header and the package's URL point to it); release archives leave out the development and test files; the README verifies the One Zero One signing key's fingerprint before trusting it, adds Debian 13 installation steps and updates the licence and trademark wording. The script's behaviour and its configuration are unchanged since 2.0.1.|
 |2026-Dec-07|2.0.1|Package only: the documentation and licence directories (`/usr/share/doc/ozo-mariadb-backup`, `/usr/share/licenses/ozo-mariadb-backup`) are now always mode 0755. A 2.0.0 RPM built where the build tree had a default ACL (access control list) gave them mode 0775 instead. The script's behaviour and its configuration are unchanged.|
 |2026-Dec-07|2.0.0|Security and reliability release; see "Version 2.0.0" below.|
 |2026-Aug-01|1.0.2|Minor bugfix.|

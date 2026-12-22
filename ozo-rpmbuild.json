@@ -1,0 +1,4 @@
+{
+  "files": ["ozo-mariadb-backup", "ozo-mariadb-backup.conf", "ozo-mariadb-backup.sh", "LICENSE", "README.md", "CHANGELOG.md"],
+  "rpmlintrc": "ozo-mariadb-backup.rpmlintrc"
+}

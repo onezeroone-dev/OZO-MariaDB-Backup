@@ -1,0 +1,28 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        # The configuration can hold the database password. A copy installed
+        # by hand before this package (as the README once described, or from
+        # a version before 2.0.0) may be readable by others, and dpkg keeps a
+        # kept file's mode, so make it private here, as the RPM does.
+        if [ -f /etc/ozo-mariadb-backup.conf ]; then
+            chmod 0600 /etc/ozo-mariadb-backup.conf || true
+        fi
+        # dpkg sets the other copy aside with the kept file's mode, not the
+        # package's 0600: the operator's copy, password included, as
+        # .dpkg-old when the packaged default replaces it, or the packaged
+        # default as .dpkg-dist when the operator's copy is kept. Make both
+        # private too.
+        for copy in /etc/ozo-mariadb-backup.conf.dpkg-old /etc/ozo-mariadb-backup.conf.dpkg-dist; do
+            if [ -f "$copy" ]; then
+                chmod 0600 "$copy" || true
+            fi
+        done
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
