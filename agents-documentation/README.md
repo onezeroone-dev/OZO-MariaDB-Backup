@@ -27,10 +27,10 @@ Approved plans are kept in [plans/](plans/), named
 - [../README.md](../README.md): prerequisites (backup database user), installation, configuration, cron.
 - [../CHANGELOG.md](../CHANGELOG.md): release history (1.0.0 to 2.0.0).
 - [../ozo-mariadb-backup.sh](../ozo-mariadb-backup.sh): the script itself (installed to `/usr/sbin`).
-- [../ozo-mariadb-backup.spec](../ozo-mariadb-backup.spec): RPM spec; an identical copy lives in the `OZO-RPMBuild` repo under `SPECS/`.
+- [../ozo-mariadb-backup.spec](../ozo-mariadb-backup.spec): RPM spec, the source of truth (OZO-RPMBuild no longer keeps copies).
 - [../ozo-mariadb-backup.conf](../ozo-mariadb-backup.conf): settings, including the database password (`/etc/ozo-mariadb-backup.conf`).
 - [../ozo-mariadb-backup](../ozo-mariadb-backup): the `/etc/cron.d` file.
-- [../ozo-rpmbuild.sh](../ozo-rpmbuild.sh): packs the tarball, lints, builds and signs the RPM on a build host.
+- [../ozo-rpmbuild.json](../ozo-rpmbuild.json): the files for the source tarball and the rpmlint filters, read by the central `ozo-rpmbuild.py` in OZO-RPMBuild, which builds and signs the RPM (since 2026-12-21; this repo's `ozo-rpmbuild.sh` is gone).
 - [../LICENSE](../LICENSE): GNU GPL version 2.
 - [../tests/](../tests/): `unit/` (Bats with stubs), `integration/` (real MariaDB restore tests, opt-in), `package/` (RPM install, upgrade and remove). Commands in [KNOWLEDGE.md](KNOWLEDGE.md).
 

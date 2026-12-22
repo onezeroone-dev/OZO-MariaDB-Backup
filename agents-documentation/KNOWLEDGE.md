@@ -12,10 +12,12 @@ otherwise. The 1.0.2 findings and their status are in
 - Shared Linux pitfalls (journald tags with spaces, libvirt after install, SSH `restrict` and host keys): `~/Git/Orchestrator/claude/knowledge/linux-pitfalls.md`.
 
 - **Unit tests** (no database; stubs on a private PATH):
-  `bats tests/unit` (94 tests since 2.0.1: 77 behaviour tests with stubs, 4
-  static checks including `shellcheck` and a version-agreement check, and 13
-  `ozo-rpmbuild.sh` tests in `rpmbuild.bats`, 3 of them new in 2.0.1 for the
-  built-RPM lint; 91 in 2.0.0, and 73 before 2026-12-07's D6-D8 tests). The stubs' PATH now needs `flock` too, and `run_script`
+  `bats tests/unit` (82 tests since 2026-12-21: 77 behaviour tests with
+  stubs, 4 static checks including `shellcheck` and a version-agreement
+  check, and 1 check of `ozo-rpmbuild.json` in `ozo-rpmbuild-json.bats`,
+  which needs python3. Until 2026-12-21 there were 94: 13 more tested this
+  repo's own `ozo-rpmbuild.sh` in `rpmbuild.bats`; both moved to the central
+  OZO-RPMBuild script, see "Building the RPM" below). The stubs' PATH now needs `flock` too, and `run_script`
   points the lock at `$BATS_TEST_TMPDIR` with `OZO_MARIADB_BACKUP_LOCKFILE`.
   **Verified** 2026-12-07 (Contesta, 2.0.1): 94/94 on both VMs; earlier (DeBrA): 90/90 as root on `ozo-lab-alma10` and
   `ozo-lab-debian13`; with the pre-D6 script (`git show HEAD:...`,
@@ -82,7 +84,9 @@ otherwise. The 1.0.2 findings and their status are in
   `acl` package) and podman. Builds OLD.rpm with `build-old-rpm.sh`
   (`OZO_MB_OLD_SOURCE`, default `v1.0.2`; on the lab VM, which has no
   `.git`, pass the `git archive` .tar.gz described below), builds NEW.rpm
-  with `ozo-rpmbuild.sh` (unsigned) in a tree with a group-writable default
+  with the central `ozo-rpmbuild.py --no-sign` (path in the required
+  `OZO_RPMBUILD_PY`; since 2026-12-21, before that this repo's
+  `ozo-rpmbuild.sh`) in a tree with a group-writable default
   ACL (`setfacl -d -m u::rwx,g::rwx,o::rx`, like the build hosts'
   `/srv/rpmbuild`), and runs `rpm-lifecycle.sh` in `almalinux:10` and
   `almalinux:9` containers. That is the regression test for 2.0.0's 0775 doc
@@ -93,7 +97,7 @@ otherwise. The 1.0.2 findings and their status are in
   and EL9; the 2.0.0 tree (HEAD spec and build script) fails the 4 mode
   checks in each image (rc=1); this tree with the 2.0.0 spec stops at
   `ozo-rpmbuild.sh`'s rpmlint (`non-standard-dir-perm ... 775`, rc=64).
-- **`ozo-rpmbuild.sh` lints the built RPM (2.0.1)** with
+- **The build lints the built RPM (2.0.1; now `ozo-rpmbuild.py`)** with
   `ozo-mariadb-backup.rpmlintrc`: it filters the deliberate 0600 config
   (`non-readable`, it holds the password) and rpmlint 1.x's
   `missing-dependency-to-cron` on EL9. **Verified** 2026-12-07: 0 errors with
@@ -117,23 +121,18 @@ otherwise. The 1.0.2 findings and their status are in
 - From the workstation: `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh
   ~/Git/Orchestrator/OZO-MariaDB-Backup ozo-lab-alma10`, then
   `ssh ozo-lab-alma10 'cd /root/work/ozo-mariadb-backup && bats tests/unit'`.
-- **Test builds of the RPM** (the `ozo-rpmbuild.sh` switches are the same in
-  ozo-znap-and-zhip, ozo-rdiff-backup, ozo-mariadb-backup and
-  ozo-virt-install since 2026-12-06):
-  `OZO_RPMBUILD_TOPDIR=<scratch dir> OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh`
-  builds unsigned in a scratch tree. The script always passes
-  `--define "_topdir <tree>"` (default `/srv/rpmbuild`, which is also what the
-  build hosts' `~/.rpmmacros` sets, from `OZO-RPMBuild/.rpmmacros`), creates
-  `SOURCES` and `SPECS` if missing, finds its files next to itself, and names
-  the RPM it signs with `rpm -E %{?dist}`. Only the exact value `1` skips
-  signing. With neither variable set (the build hosts) it lints, builds the
-  SRPM and RPM, and signs, as before. **Verified** 2026-12-06: stub unit tests
-  (`tests/unit/*rpmbuild.bats`) on both lab VMs, and unsigned builds of all
-  four on `ozo-lab-alma10` (EL10). Signing on the real build hosts: not run.
-  Before 2026-12-06 this repo's script differed: `OZO_RPMBUILD_SIGN=0`
-  (now `OZO_RPMBUILD_NOSIGN=1`), `_topdir` passed only when overridden, the
-  RPM path built from `.el<rhel>` instead of `%{dist}`, and it had to be run
-  from its own directory. Build the 1.0.2 RPM for upgrade tests with
+- **Building the RPM (since 2026-12-21, OZO-RPMBuild DECISIONS.md D3):** one
+  central script, `ozo-rpmbuild.py` in the private OZO-RPMBuild repository,
+  builds every OZO package; this repo's `ozo-rpmbuild.sh` and its
+  `rpmbuild.bats` are gone. The script reads name, version, release and arch
+  from the spec, and the tarball files and rpmlintrc from this repo's
+  `ozo-rpmbuild.json`; its tests live in OZO-RPMBuild. On the build hosts:
+  `./ozo-rpmbuild.py --clone-dir ~/Git/OZO-MariaDB-Backup` from the
+  OZO-RPMBuild clone, on a clean `main` level with `origin/main` (signed
+  builds refuse anything else). Test build, unsigned, in a scratch tree:
+  `python3 <OZO-RPMBuild>/ozo-rpmbuild.py --clone-dir . --topdir <scratch>
+  --no-sign`. The tarball is built from the working tree, so a test build
+  includes uncommitted edits. Build the 1.0.2 RPM for upgrade tests with
   `tests/package/build-old-rpm.sh` (see "Getting OLD.rpm" above); don't
   rely on a leftover copy on a lab VM.
 - **Showing a test fails on 1.0.2:** make a copy of 1.0.2 with only the two
@@ -191,8 +190,8 @@ otherwise. The 1.0.2 findings and their status are in
   still dumps but deletes nothing).
 - RPM: config `%attr(0600,root,root) %config(noreplace)`; `%post` chmods an
   existing config to 0600; script 0755; `%license LICENSE`; `%doc README.md
-  CHANGELOG.md`; the tarball made by `ozo-rpmbuild.sh` now holds those three
-  files too.
+  CHANGELOG.md`; the source tarball holds those three files too (listed in
+  `ozo-rpmbuild.json`).
 
 ## Pitfalls and fixes
 
@@ -261,7 +260,13 @@ otherwise. The 1.0.2 findings and their status are in
   isn't needed when the account has global `SELECT`. **Verified** 2026-12-06
   (integration test 4 on Debian).
 
-## How `ozo-rpmbuild.sh` is used (the human, 2026-12-06)
+## How the RPM is built on the build hosts
+
+**Superseded 2026-12-21:** the human now builds with the central
+`ozo-rpmbuild.py` from a clean clone of `main` (see "Building the RPM"
+above), not from an extracted release tarball. The notes below are history.
+
+### How `ozo-rpmbuild.sh` was used (the human, 2026-12-06)
 
 - `ozo-rpmbuild.sh` is meant to be run on **each** RPMBuild VM (`OZO AlmaLinux 9
   RPMBuild` and `OZO AlmaLinux 10 RPMBuild`) to produce the RPM for that OS

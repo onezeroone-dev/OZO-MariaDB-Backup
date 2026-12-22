@@ -213,7 +213,7 @@ journalctl -t ozo-mariadb-backup -p err --since yesterday
 A run that failed logs `Finished MariaDB Backup with errors.` Your monitoring system can alert on that line, or on the exit status if it runs the script itself. Warnings (`-p warning`) name missing privileges and tables that aren't InnoDB.
 
 ## Testing
-The unit tests need Bats (with the `bats-support` and `bats-assert` libraries), ShellCheck, `bzip2` and the GNU versions of `stat` and `touch`, but no database. A missing ShellCheck fails the lint test rather than skipping it:
+The unit tests need Bats (with the `bats-support` and `bats-assert` libraries), ShellCheck, Python 3, `bzip2` and the GNU versions of `stat` and `touch`, but no database. A missing ShellCheck fails the lint test rather than skipping it:
 
 ```bash
 bats tests/unit
@@ -233,9 +233,10 @@ Test 17 (cross-version restore) restores dumps made on another MariaDB server ve
 sh tests/integration/cross-version.sh SOURCE_HOST TARGET_HOST
 ```
 
-The package test installs, upgrades and removes the RPM. To run it in one step in throwaway AlmaLinux 10 and 9 containers, use `tests/package/run-package-test.sh` on an Enterprise Linux machine with `git`, `rpm-build`, `rpmlint`, `setfacl` (from the `acl` package) and `podman`. It builds the older release (`v1.0.2` by default) and this tree's RPM, both unsigned. It builds this tree's RPM in a scratch tree with a group-writable default ACL (access control list), as the build hosts have, so the test also checks that the documentation and licence directories come out mode 0755. If the machine has no git clone, set `OZO_MB_OLD_SOURCE` to an archive of the older release, made as shown below:
+The package test installs, upgrades and removes the RPM. To run it in one step in throwaway AlmaLinux 10 and 9 containers, use `tests/package/run-package-test.sh` on an Enterprise Linux machine with `git`, `rpm-build`, `rpmlint`, `setfacl` (from the `acl` package) and `podman`. It builds the older release (`v1.0.2` by default) and this tree's RPM, both unsigned. It builds this tree's RPM with `ozo-rpmbuild.py`, the One Zero One build script, which lives in the maintainer's private OZO-RPMBuild repository; set `OZO_RPMBUILD_PY` to its path, or the test fails. It builds this tree's RPM in a scratch tree with a group-writable default ACL (access control list), as the build hosts have, so the test also checks that the documentation and licence directories come out mode 0755. If the machine has no git clone, set `OZO_MB_OLD_SOURCE` to an archive of the older release, made as shown below:
 
 ```bash
+export OZO_RPMBUILD_PY=/path/to/OZO-RPMBuild/ozo-rpmbuild.py
 bash tests/package/run-package-test.sh
 OZO_MB_OLD_SOURCE=/path/to/old.tar.gz bash tests/package/run-package-test.sh
 ```
@@ -259,10 +260,10 @@ git -c core.autocrlf=false archive --format=tar.gz --prefix=old/ -o old.tar.gz v
 bash tests/package/build-old-rpm.sh old.tar.gz /var/tmp/old-rpm
 ```
 
-To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
+The RPMs are built by `ozo-rpmbuild.py`, which reads this repository's `ozo-rpmbuild.json` (the files that go into the source tarball, and the rpmlint filters). To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching the build tree or needing the signing key:
 
 ```bash
-OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
+python3 /path/to/OZO-RPMBuild/ozo-rpmbuild.py --clone-dir . --topdir /var/tmp/rpmbuild-test --no-sign
 ```
 
 ## Notes

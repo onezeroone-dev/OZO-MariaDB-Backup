@@ -1,10 +1,24 @@
 # Status: resume here
 
-Last handoff: 2026-12-12
+Last handoff: 2026-12-21
 
 Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/OZO-MariaDB-Backup/releases/tag/v2.0.0); PR #5, 049796b). It
 was prepared as 1.1.0; the human renumbered it 2.0.0 on 2026-12-07 (D9).
 Existing configurations keep working.
+
+## 2026-12-21: RPM builds moved to the central ozo-rpmbuild.py
+
+The human decided (OZO-RPMBuild DECISIONS.md D3) that one script,
+`ozo-rpmbuild.py` in the private OZO-RPMBuild repository, builds every OZO
+package. This repo's `ozo-rpmbuild.sh` and its build-script bats tests are
+gone; `ozo-rpmbuild.json` (tarball files and rpmlintrc) is all that is left
+here, checked by `tests/unit/ozo-rpmbuild-json.bats` (needs python3). The
+package test now needs `OZO_RPMBUILD_PY` set to the path of
+`ozo-rpmbuild.py`, and fails without it. Build on a host:
+`./ozo-rpmbuild.py --clone-dir ~/Git/OZO-MariaDB-Backup` from the OZO-RPMBuild clone,
+on a clean `main` level with `origin/main`. **Merge order:** `main` must
+carry `ozo-rpmbuild.json` before the central script can build it; no
+release is needed for that, so it can ride along with the next one. Verified 2026-12-21: see the unit-test and package-test runs in KNOWLEDGE.md.
 
 - **2026-12-06 cycle (D2, D3, D4):** review with DeBrA and PaulBlart, first
   test suite, every confirmed bug fixed: no password on the command line,
@@ -47,7 +61,7 @@ None. The RPM build waits on the human (steps 1 and 2).
    package test 23/23 on EL10 and EL9 (new runner `tests/package/run-package-test.sh`); the tests fail on 2.0.0 and on 2.0.1 without `%defattr`;
    the built-RPM lint stops the build before signing.
    Follow-ups from Contesta's run:
-   - `tests/unit/lint.bats:17-20`: add `tests/package/run-package-test.sh` to the shellcheck list (it passes shellcheck `-x` by hand, but the suite doesn't guard it). Linny.
+   - Done 2026-12-21: `tests/package/run-package-test.sh` is in `lint.bats`'s shellcheck list.
    - Optional: build the new RPM in an EL9 container too (`run-package-test.sh:47` builds on EL10 only), and keep an unfiltered rpmlint check with its own allow-list, as ozo-znap-and-zhip and ozo-virt-install do. Linny.
 0b. **Next pass (the human, 2026-12-07; not urgent):** the RPM build warns
    that `GPL-2.0-only` is not a valid licence. The human thinks both
@@ -70,7 +84,7 @@ None. The RPM build waits on the human (steps 1 and 2).
   `ozo-lab-alma10` before the next release.
 - EL9 (MariaDB 10.5) and MySQL (`auth_socket`): no lab machine.
 - Which EL9 package provides `/usr/bin/flock` (Required by path).
-- `ozo-rpmbuild.sh` with signing on the real build hosts.
+- The central `ozo-rpmbuild.py` with signing on the real build hosts (tested with a throwaway key only).
 
 ## Open questions
 
