@@ -1,6 +1,6 @@
 # Status: resume here
 
-Last handoff: 2026-12-21
+Last handoff: 2026-12-21 (Debian package tests added 2026-12-22)
 
 Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/OZO-MariaDB-Backup/releases/tag/v2.0.0); PR #5, 049796b). It
 was prepared as 1.1.0; the human renumbered it 2.0.0 on 2026-12-07 (D9).
@@ -19,6 +19,16 @@ package test now needs `OZO_RPMBUILD_PY` set to the path of
 on a clean `main` level with `origin/main`. **Merge order:** `main` must
 carry `ozo-rpmbuild.json` before the central script can build it; no
 release is needed for that, so it can ride along with the next one. Verified 2026-12-21: see the unit-test and package-test runs in KNOWLEDGE.md.
+
+**2026-12-22, Debian 13 package (Linny):** `debian/` and `ozo-debbuild.json`
+(committed 2026-12-21) now have tests: `tests/unit/ozo-debbuild-json.bats`
+(unit suite 87/87 on ozo-lab-alma10) and the opt-in Debian package test
+`bash tests/package/deb-package-test.sh` (49/49 in a `debian:13` container, with and without
+`OZO_DEBBUILD_PY`). README has a Debian 13 install section (marked "coming":
+the APT repository at `https://repositories.onezeroone.dev/deb` isn't live
+yet) and the new test commands; CHANGELOG has an Unreleased line. **Packaging fix:** the postinst now also makes `/etc/ozo-mariadb-backup.conf.dpkg-old` and `.dpkg-dist` 0600: installing over a hand-copied 0644 configuration left the set-aside copy (with the password, for `.dpkg-old`) 0644, because dpkg keeps the old file's mode. Details:
+KNOWLEDGE.md, "Building the DEB". **Merge order:** `main` needs `debian/`
+and `ozo-debbuild.json` before `ozo-debbuild.py` can build a signed package.
 
 - **2026-12-06 cycle (D2, D3, D4):** review with DeBrA and PaulBlart, first
   test suite, every confirmed bug fixed: no password on the command line,

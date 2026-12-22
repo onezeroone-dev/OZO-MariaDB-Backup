@@ -19,7 +19,12 @@ systemctl enable --now mariadb
 ```
 
 ### Debian
-There's no Debian package yet.
+```bash
+apt-get update
+apt-get install mariadb-server
+```
+
+Debian starts MariaDB when it's installed.
 
 ### How the script logs in
 Choose how the script logs in to the database. New installations use socket authentication (option 1), which needs no further setup on MariaDB 10.4 and later and stores no password.
@@ -98,6 +103,38 @@ rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-ONEZEROONE
 dnf repolist
 dnf -y install ozo-mariadb-backup
 ```
+
+### Debian 13 "trixie" (DEB)
+> **Coming soon.** The One Zero One Debian repository isn't published yet, so these steps don't work today. They show how installing will work once it is.
+
+Run these steps as `root`. First install `curl` and `gpg` from Debian, download the One Zero One signing key and show its fingerprint. Nothing from One Zero One is trusted or installed yet:
+
+```bash
+apt-get update
+apt-get install curl gpg
+KEY=$(mktemp)
+curl -fsSL -o "$KEY" https://repositories.onezeroone.dev/deb/onezeroone-archive-keyring.gpg
+gpg --show-keys --with-fingerprint "$KEY"
+```
+
+The fingerprint must be `0567 3918 E2DD F6A4 0D5C  AA2F C723 1B32 8F47 E7CD`, for `ONEZEROONE <repositories@onezeroone.dev>`. If it isn't, stop and delete the file. If it matches, install the key and add the repository. `Signed-By` makes APT trust this key for this repository only:
+
+```bash
+install -d -m 0755 /etc/apt/keyrings
+install -m 0644 "$KEY" /etc/apt/keyrings/onezeroone-archive-keyring.gpg
+rm -f "$KEY"
+cat > /etc/apt/sources.list.d/onezeroone.sources <<'END'
+Types: deb
+URIs: https://repositories.onezeroone.dev/deb
+Suites: trixie
+Components: main contrib
+Signed-By: /etc/apt/keyrings/onezeroone-archive-keyring.gpg
+END
+apt-get update
+apt-get install ozo-mariadb-backup
+```
+
+The configuration file, `/etc/ozo-mariadb-backup.conf`, is installed readable by `root` only (mode 0600). If you copied one in by hand before installing the package, `apt-get` asks whether to keep it or install the packaged default; the other copy is set aside beside it (`.dpkg-dist` or `.dpkg-old`), and all of them are made mode 0600.
 
 ### Upgrading from 1.0.x
 Version 2.0.0 marks a large reworking rather than a break: your existing `/etc/ozo-mariadb-backup.conf`, cron schedule, dump directory and dump file names keep working. It fixes security problems: earlier versions installed the configuration file (with the database password) readable by every local user, passed the password on the command line, and wrote dumps readable by every local user. After upgrading:
@@ -264,6 +301,18 @@ The RPMs are built by `ozo-rpmbuild.py`, which reads this repository's `ozo-rpmb
 
 ```bash
 python3 /path/to/OZO-RPMBuild/ozo-rpmbuild.py --clone-dir . --topdir /var/tmp/rpmbuild-test --no-sign
+```
+
+The Debian package test builds this tree's `.deb` in a throwaway Debian 13 container with `podman`, as an unprivileged user, and fails if `lintian` reports any error or warning. It then installs the package with its dependencies, checks file modes, owners and configuration files (conffiles), and removes, reinstalls and purges it, checking that an operator's changes are kept until the purge. It also installs over a configuration file copied in by hand, both keeping it and replacing it, and checks that every copy ends up mode 0600. Nothing is installed on the machine that runs `podman`, such as the OZO Linux Lab AlmaLinux VM. If `OZO_DEBBUILD_PY` names `ozo-debbuild.py`, the One Zero One Debian build script in the maintainer's private OZO-DEBBuild repository, the test builds with it (unsigned); otherwise it copies the files listed in `ozo-debbuild.json` and `debian/` and runs `dpkg-buildpackage` itself, and says so:
+
+```bash
+OZO_DEBBUILD_PY=/path/to/OZO-DEBBuild/ozo-debbuild.py bash tests/package/deb-package-test.sh
+```
+
+The Debian package is built from `debian/` and the files listed in `ozo-debbuild.json`; the unit test `tests/unit/ozo-debbuild-json.bats` checks that list, and that `debian/changelog` names the spec's version and the distribution `trixie`. To build an unsigned test package in a scratch tree on a Debian 13 machine, as a user other than `root`:
+
+```bash
+python3 /path/to/OZO-DEBBuild/ozo-debbuild.py --clone-dir . --topdir /var/tmp/debbuild-test --no-sign
 ```
 
 ## Notes

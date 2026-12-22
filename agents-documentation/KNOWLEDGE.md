@@ -135,6 +135,31 @@ otherwise. The 1.0.2 findings and their status are in
   includes uncommitted edits. Build the 1.0.2 RPM for upgrade tests with
   `tests/package/build-old-rpm.sh` (see "Getting OLD.rpm" above); don't
   rely on a leftover copy on a lab VM.
+- **Building the DEB (since 2026-12-22):** `debian/` (native `3.0 (native)`,
+  arch `all`, version = the spec's `Version:`, distribution `trixie`) plus
+  `ozo-debbuild.json` (only key `files`: what is copied beside `debian/`).
+  Built by the central `ozo-debbuild.py` in the private OZO-DEBBuild
+  repository: signed on the DEBBuild host with `--clone-dir DIR --suite
+  trixie|trixie-test`; unsigned test build, as a non-root user on Debian 13,
+  `python3 <OZO-DEBBuild>/ozo-debbuild.py --clone-dir . --topdir <scratch>
+  --no-sign`. `tests/unit/ozo-debbuild-json.bats` (5 tests, needs python3)
+  checks the JSON (tracked regular files, none under `debian/`), that the
+  changelog's top entry has the spec's name and version and distribution
+  `trixie`, `3.0 (native)`, and `debian/rules` 100755 in git (the file's
+  mode in a copy with no `.git`); each test **Verified** to fail on a
+  mutation, 2026-12-22. Package test, on a podman host such as
+  ozo-lab-alma10: `[OZO_DEBBUILD_PY=<OZO-DEBBuild>/ozo-debbuild.py] bash
+  tests/package/deb-package-test.sh`. It builds in a throwaway `debian:13` container as `ozotest-mb-deb`,
+  requires `lintian --fail-on error,warning` to pass with no E or W tags,
+  installs with `--no-install-recommends`, checks modes, owners and
+  conffiles, then remove, reinstall and purge. Also: the `.deb` ships the configuration 0600; installing over a hand-copied 0644 configuration with `--force-confold` and with `--force-confnew` leaves every copy (`.dpkg-dist`, `.dpkg-old`) 0600. dpkg gives a set-aside copy the old file's mode, not the package's, so the postinst chmods both (fixed 2026-12-22; the old postinst fails 2 checks, **Verified**). Without `OZO_DEBBUILD_PY` it
+  stages the JSON's files and `debian/` and runs `dpkg-buildpackage` itself,
+  and says so; a set but missing path fails. The container needs
+  `build-essential` (dpkg-checkbuilddeps requires it). **Verified** 2026-12-22
+  on ozo-lab-alma10 (podman, `debian:13`): 49/49 with ozo-debbuild.py (the
+  in-progress, then uncommitted copy in OZO-DEBBuild) and 49/49 without it.
+  The APT repository isn't live yet. Debian packaging pitfalls:
+  [linux-pitfalls.md, "Debian packages"](../../claude/knowledge/linux-pitfalls.md).
 - **Showing a test fails on 1.0.2:** make a copy of 1.0.2 with only the two
   testability changes (config path `${MARIADB_DUMP_CONFIGURATION:-...}`, and
   the main block wrapped in `main` behind a `BASH_SOURCE` guard), then run
@@ -142,7 +167,7 @@ otherwise. The 1.0.2 findings and their status are in
   integration suite also set `OZO_IT_PASSWORD=Simple-Pass-1`, because 1.0.2
   can't log in with the default test password (unquoted `-p${PASS}`).
 - Target platform: AlmaLinux, RHEL and Rocky Linux 9 and 10; Debian
-  "PENDING". EL9's MariaDB 10.5 is untested (no lab VM).
+  13 package since 2026-12-22 (see "Building the DEB"; repository not live yet). EL9's MariaDB 10.5 is untested (no lab VM).
 
 ## Architecture and key facts (2.0.0)
 

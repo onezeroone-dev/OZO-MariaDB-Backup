@@ -17,7 +17,8 @@ setup() {
     run shellcheck -x -s bash "${ROOT}/ozo-mariadb-backup.sh" "${ROOT}/tests/package/run-package-test.sh" \
         "${BATS_TEST_DIRNAME}/helpers.bash" "${ROOT}/tests/integration/helpers/fingerprint.sh" \
         "${ROOT}/tests/integration/restore.bats" "${ROOT}/tests/package/rpm-lifecycle.sh" \
-        "${ROOT}/tests/package/build-old-rpm.sh" "${ROOT}/tests/integration/cross-version.sh"
+        "${ROOT}/tests/package/build-old-rpm.sh" "${ROOT}/tests/integration/cross-version.sh" \
+        "${ROOT}/tests/package/deb-package-test.sh"
     assert_success
 }
 
